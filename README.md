@@ -1,6 +1,6 @@
 # RedTeam Agent Kit
 
-Portable **OpenCode V2** configuration kit for authorized red-team and penetration testing: 35 skills, 8 specialist agents, a security-tools MCP server, scope/RoE discipline scripts, and cross-OS installers.
+Portable **OpenCode V2** configuration kit for authorized red-team and penetration testing: 36 skills, 8 specialist agents, two security MCP servers (`wsl-security-tools` + scope-gated `redteam-ops`), scope/RoE discipline scripts, and cross-OS installers.
 
 Works on **Linux, macOS, WSL (Kali), and Windows** (PowerShell installer; bash-based MCP tools work in WSL/Git Bash).
 
@@ -12,7 +12,7 @@ Works on **Linux, macOS, WSL (Kali), and Windows** (PowerShell installer; bash-b
 
 ```
 redteam-agent-kit/
-├── skills/                     # 35 OpenCode skills (SKILL.md per folder)
+├── skills/                     # 36 OpenCode skills (SKILL.md per folder)
 │   ├── scope-roe/              # target allowlist, RoE, logging, scope-check script
 │   ├── engagement-notes/       # persistent findings/state/creds/attack-graph ledger
 │   ├── report-writer/          # client report: CVSS 4.0, MITRE ATT&CK, evidence index
@@ -31,6 +31,8 @@ redteam-agent-kit/
 │   └── report-writer.md        # report builder (verified findings only)
 ├── mcp-servers/wsl-security-tools/  # MCP server: nuclei, subfinder, httpx, katana, ffuf,
 │                                    # sqlmap, nmap, whatweb, chisel, nxc, bloodhound, evil-winrm
+├── mcp-servers/redteam-ops/         # Scope-gated orchestration MCP: 18-tool registry, argv-only
+│                                    # spawn, scope gate, background jobs, workflows, evidence/log
 ├── config/opencode.jsonc.template   # OpenCode V2 MCP config template
 ├── scripts/
 │   ├── install.sh / install.ps1     # cross-OS installer (copies files, merges config)
@@ -73,7 +75,7 @@ The installer:
 
 1. copies `skills/` → `~/.config/opencode/skills/`
 2. copies `agents/` → `~/.config/opencode/agents/`
-3. installs the `wsl-security-tools` MCP server + its npm dependencies
+3. installs the `wsl-security-tools` and `redteam-ops` MCP servers + their npm dependencies
 4. merges the MCP servers into `~/.config/opencode/opencode.jsonc` (backs up existing config; preserves unrelated settings)
 
 ### Verify
@@ -142,7 +144,8 @@ See [`docs/ADDING-SKILLS.md`](docs/ADDING-SKILLS.md) for skills with scripts, ne
 - Disabled-by-default MCP servers (need secrets): `github` (`GITHUB_TOKEN`), `shodan` (`SHODAN_API_KEY`), `supabase` (`SUPABASE_ACCESS_TOKEN`), `cloudflare` (`CLOUDFLARE_API_TOKEN`), `burp` (Burp MCP URL/key), `obsidian`. Edit `opencode.jsonc` and set `"disabled": false` after exporting the env var.
 - Config edits apply live in OpenCode (`/reload` forces a reload).
 - If the workspace is not a git repository, the installer sets the `git` MCP server to `disabled: true` automatically (it refuses to start otherwise). Point `git` at a repo path and enable it when needed.
-- On native Windows, the bash-based `wsl-security-tools` MCP server needs WSL or Git Bash (`bash` on PATH); otherwise leave it disabled — skills still work through direct shell.
+- On native Windows, the bash-based `wsl-security-tools` MCP server needs WSL or Git Bash (`bash` on PATH); otherwise leave it disabled — skills still work through direct shell. `redteam-ops` spawns binaries directly (argv, no shell) and reports missing tools via `ops_status`.
+- `redteam-ops` enforces the engagement `scope.md` allowlist before every active tool call; it runs over stdio only (no listening port). Use `dryRun:true` to preview argv, `background:true` for long scans, and see `mcp-servers/redteam-ops/README.md` + the `redteam-ops` skill.
 - Keep engagement evidence/secrets out of this repo; manage them in your engagement workspace and an encrypted vault.
 
 ## License

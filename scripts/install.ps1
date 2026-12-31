@@ -37,23 +37,32 @@ $skillCount = (Get-ChildItem -Recurse -Filter SKILL.md (Join-Path $Target "skill
 $agentCount = (Get-ChildItem (Join-Path $Target "agents") -Filter *.md).Count
 Write-Host "[ok] Installed $skillCount skills and $agentCount agents"
 
-# 2) MCP server
+# 2) MCP servers
 $McpDir = Join-Path $Target "mcp-servers\wsl-security-tools"
 New-Item -ItemType Directory -Force -Path $McpDir | Out-Null
 foreach ($f in @("index.js", "package.json", "README.md")) {
   Copy-Item -Force (Join-Path $RepoDir "mcp-servers\wsl-security-tools\$f") (Join-Path $McpDir $f)
 }
 
+$OpsDir = Join-Path $Target "mcp-servers\redteam-ops"
+New-Item -ItemType Directory -Force -Path (Join-Path $OpsDir "lib") | Out-Null
+foreach ($f in @("index.js", "package.json", "README.md")) {
+  Copy-Item -Force (Join-Path $RepoDir "mcp-servers\redteam-ops\$f") (Join-Path $OpsDir $f)
+}
+Copy-Item -Force (Join-Path $RepoDir "mcp-servers\redteam-ops\lib\*.js") (Join-Path $OpsDir "lib")
+
 if (Get-Command npm -ErrorAction SilentlyContinue) {
   Write-Host "[..] Installing MCP server dependencies (npm install)..."
-  Push-Location $McpDir
-  try {
-    npm install --omit=dev --no-fund --no-audit | Out-Null
-    if ($LASTEXITCODE -eq 0) { Write-Host "[ok] MCP server dependencies installed" }
-    else { Write-Warning "npm install failed — run manually: cd `"$McpDir`"; npm install" }
-  } finally { Pop-Location }
+  foreach ($d in @($McpDir, $OpsDir)) {
+    Push-Location $d
+    try {
+      npm install --omit=dev --no-fund --no-audit | Out-Null
+      if ($LASTEXITCODE -eq 0) { Write-Host "[ok] MCP dependencies installed ($(Split-Path -Leaf $d))" }
+      else { Write-Warning "npm install failed — run manually: cd `"$d`"; npm install" }
+    } finally { Pop-Location }
+  }
 } else {
-  Write-Warning "npm not found — install Node.js, then run: cd `"$McpDir`"; npm install"
+  Write-Warning "npm not found — install Node.js, then run npm install in `"$McpDir`" and `"$OpsDir`""
 }
 
 # 3) Merge OpenCode config
@@ -61,10 +70,11 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
   & node (Join-Path $RepoDir "scripts\setup-config.mjs") `
     --config-dir $ConfigTarget `
     --mcp-server-dir $McpDir `
+    --redteam-ops-dir $OpsDir `
     --workspace $Workspace
 } else {
   Write-Warning "node not found — install Node.js, then run:"
-  Write-Host "node `"$RepoDir\scripts\setup-config.mjs`" --config-dir `"$ConfigTarget`" --mcp-server-dir `"$McpDir`" --workspace `"$Workspace`""
+  Write-Host "node `"$RepoDir\scripts\setup-config.mjs`" --config-dir `"$ConfigTarget`" --mcp-server-dir `"$McpDir`" --redteam-ops-dir `"$OpsDir`" --workspace `"$Workspace`""
 }
 
 Write-Host ""

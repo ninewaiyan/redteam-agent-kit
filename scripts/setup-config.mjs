@@ -6,6 +6,7 @@
 //   node scripts/setup-config.mjs \
 //     --config-dir ~/.config/opencode \
 //     --mcp-server-dir ~/.config/opencode/mcp-servers/wsl-security-tools \
+//     --redteam-ops-dir ~/.config/opencode/mcp-servers/redteam-ops \
 //     --workspace /path/to/workspace
 
 import fs from "fs";
@@ -83,6 +84,9 @@ const configDir = path.resolve(expandHome(args["config-dir"] || path.join(os.hom
 const mcpServerDir = path.resolve(
   expandHome(args["mcp-server-dir"] || path.join(configDir, "mcp-servers", "wsl-security-tools"))
 );
+const redteamOpsDir = path.resolve(
+  expandHome(args["redteam-ops-dir"] || path.join(configDir, "mcp-servers", "redteam-ops"))
+);
 const workspace = path.resolve(expandHome(args["workspace"] || process.cwd()));
 
 const templatePath = path.join(REPO_ROOT, "config", "opencode.jsonc.template");
@@ -95,6 +99,7 @@ function toPosix(p) {
 let templateText = fs.readFileSync(templatePath, "utf8");
 templateText = templateText
   .replaceAll("{{MCP_SERVER_DIR}}", toPosix(mcpServerDir))
+  .replaceAll("{{REDTEAM_OPS_DIR}}", toPosix(redteamOpsDir))
   .replaceAll("{{WORKSPACE}}", toPosix(workspace));
 
 const template = JSON.parse(stripJsoncComments(templateText));
@@ -154,6 +159,7 @@ fs.writeFileSync(configPath, header + JSON.stringify(merged, null, 2) + "\n", "u
 console.log(`[ok] Config written: ${configPath}`);
 console.log(`[ok] Merged ${Object.keys(kitServers).length} MCP servers (mcp.servers).`);
 console.log(`[ok] wsl-security-tools -> node ${toPosix(path.join(mcpServerDir, "index.js"))}`);
+console.log(`[ok] redteam-ops -> node ${toPosix(path.join(redteamOpsDir, "index.js"))}`);
 if (process.platform === "win32") {
   console.log("[note] wsl-security-tools executes shell commands; on Windows use WSL or Git Bash, or set it disabled:true in the config.");
 }

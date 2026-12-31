@@ -47,6 +47,7 @@ Writes:
 - `~/.config/opencode/skills/*`
 - `~/.config/opencode/agents/*.md`
 - `~/.config/opencode/mcp-servers/wsl-security-tools/` (+ `npm install`)
+- `~/.config/opencode/mcp-servers/redteam-ops/` (+ `npm install`)
 - merges MCP servers into `~/.config/opencode/opencode.jsonc` (existing config backed up as `opencode.jsonc.bak.<timestamp>`)
 
 ### Project-only install
@@ -69,12 +70,13 @@ Custom config dir: `./scripts/install.sh --config-dir /custom/path` or `-ConfigD
 
 ### What the installer changes
 
-- `~/.config/opencode/skills/` — all 35 skills (overwrites same-named skills only)
+- `~/.config/opencode/skills/` — all 36 skills (overwrites same-named skills only)
 - `~/.config/opencode/agents/` — 8 agents (overwrites same-named agents)
 - `~/.config/opencode/mcp-servers/wsl-security-tools/` — MCP server + deps
+- `~/.config/opencode/mcp-servers/redteam-ops/` — scope-gated orchestration MCP + deps (`ops_status`, `tool_run`, `workflow_run`, jobs)
 - `~/.config/opencode/opencode.jsonc` — adds/updates `mcp.servers` entries from the kit; keeps other settings
 
-Manual alternative: copy `skills/`, `agents/` yourself, copy `mcp-servers/wsl-security-tools` and run `npm install --omit=dev`, then merge `config/opencode.jsonc.template` (replace `{{MCP_SERVER_DIR}}` and `{{WORKSPACE}}`).
+Manual alternative: copy `skills/`, `agents/` yourself, copy both `mcp-servers/wsl-security-tools` and `mcp-servers/redteam-ops` and run `npm install --omit=dev` in each, then merge `config/opencode.jsonc.template` (replace `{{MCP_SERVER_DIR}}`, `{{REDTEAM_OPS_DIR}}` and `{{WORKSPACE}}`).
 
 ---
 

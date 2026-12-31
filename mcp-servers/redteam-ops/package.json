@@ -1,0 +1,15 @@
+{
+  "name": "redteam-ops-mcp",
+  "version": "1.0.0",
+  "description": "Scope-gated security tool runner MCP server (HexStrike-inspired, safer) for the RedTeam Agent Kit",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "keywords": ["mcp", "security", "pentesting", "red-team", "scope-gated", "orchestration"],
+  "license": "MIT"
+}

@@ -43,7 +43,7 @@ if command -v opencode >/dev/null 2>&1; then
   mcp_fail=$(printf '%s\n' "$mcp_out" | grep -cE 'failed|error' || true)
   mcp_total=$(( mcp_conn + mcp_dis + mcp_fail ))
   ok "MCP servers" "$mcp_conn connected / $mcp_total ($mcp_dis disabled, $mcp_fail failed)"
-  printf '%s\n' "$mcp_out" | grep -E 'wsl-security-tools|failed|error' | sed 's/^/      /' || true
+  printf '%s\n' "$mcp_out" | grep -E 'wsl-security-tools|redteam-ops|failed|error' | sed 's/^/      /' || true
 else
   bad "opencode CLI" "not on PATH"
 fi

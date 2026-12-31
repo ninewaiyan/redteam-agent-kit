@@ -46,20 +46,29 @@ cp "$REPO_DIR/agents/"*.md "$TARGET/agents/"
 find "$TARGET/skills" -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
 echo "[ok] Installed $(find "$TARGET/skills" -name SKILL.md | wc -l | tr -d ' ') skills and $(ls "$TARGET/agents/"*.md | wc -l | tr -d ' ') agents"
 
-# 2) MCP server (wsl-security-tools)
+# 2) MCP servers
 MCP_DIR="$TARGET/mcp-servers/wsl-security-tools"
 mkdir -p "$MCP_DIR"
 cp "$REPO_DIR/mcp-servers/wsl-security-tools/index.js" \
    "$REPO_DIR/mcp-servers/wsl-security-tools/package.json" \
    "$REPO_DIR/mcp-servers/wsl-security-tools/README.md" "$MCP_DIR/"
 
+OPS_DIR="$TARGET/mcp-servers/redteam-ops"
+mkdir -p "$OPS_DIR/lib"
+cp "$REPO_DIR/mcp-servers/redteam-ops/index.js" \
+   "$REPO_DIR/mcp-servers/redteam-ops/package.json" \
+   "$REPO_DIR/mcp-servers/redteam-ops/README.md" "$OPS_DIR/"
+cp "$REPO_DIR/mcp-servers/redteam-ops/lib/"*.js "$OPS_DIR/lib/"
+
 if command -v npm >/dev/null 2>&1; then
   echo "[..] Installing MCP server dependencies (npm install)..."
-  (cd "$MCP_DIR" && npm install --omit=dev --no-fund --no-audit >/dev/null 2>&1) \
-    && echo "[ok] MCP server dependencies installed" \
-    || echo "[warn] npm install failed — run it manually: (cd '$MCP_DIR' && npm install)"
+  for d in "$MCP_DIR" "$OPS_DIR"; do
+    (cd "$d" && npm install --omit=dev --no-fund --no-audit >/dev/null 2>&1) \
+      && echo "[ok] MCP dependencies installed ($(basename "$d"))" \
+      || echo "[warn] npm install failed — run it manually: (cd '$d' && npm install)"
+  done
 else
-  echo "[warn] npm not found — install Node.js/npm, then run: (cd '$MCP_DIR' && npm install)"
+  echo "[warn] npm not found — install Node.js/npm, then run: (cd '$MCP_DIR' && npm install) and (cd '$OPS_DIR' && npm install)"
 fi
 
 # 3) Merge OpenCode config
@@ -67,11 +76,12 @@ if command -v node >/dev/null 2>&1; then
   node "$REPO_DIR/scripts/setup-config.mjs" \
     --config-dir "$CONFIG_TARGET" \
     --mcp-server-dir "$MCP_DIR" \
+    --redteam-ops-dir "$OPS_DIR" \
     --workspace "$WORKSPACE"
 else
   echo "[warn] node not found — cannot merge opencode.jsonc automatically."
   echo "       Install Node.js, then run:"
-  echo "       node '$REPO_DIR/scripts/setup-config.mjs' --config-dir '$CONFIG_TARGET' --mcp-server-dir '$MCP_DIR' --workspace '$WORKSPACE'"
+  echo "       node '$REPO_DIR/scripts/setup-config.mjs' --config-dir '$CONFIG_TARGET' --mcp-server-dir '$MCP_DIR' --redteam-ops-dir '$OPS_DIR' --workspace '$WORKSPACE'"
 fi
 
 echo
