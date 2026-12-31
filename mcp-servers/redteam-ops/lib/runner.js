@@ -285,7 +285,7 @@ export function startJob(binaryPath, argv, { spec, stdin, timeoutMs = 300000, en
   return rec;
 }
 
-function publicJob(rec, withOutput = false) {
+function publicJob(rec, withOutput = false, opts = {}) {
   const base = {
     id: rec.id,
     tool: rec.tool,
@@ -302,17 +302,21 @@ function publicJob(rec, withOutput = false) {
     error: rec.error,
   };
   if (withOutput) {
+    const tailChars = Math.max(200, Math.min(8000, Number(opts.tailChars) || 1500));
+    const tailLines = Math.max(1, Math.min(200, Number(opts.tailLines) || 20));
     try {
       const size = fs.statSync(rec.outputFile).size;
-      const maxTail = 8000;
-      const start = Math.max(0, size - maxTail);
+      const start = Math.max(0, size - tailChars * 2);
       const fd = fs.openSync(rec.outputFile, "r");
       const buf = Buffer.alloc(size - start);
       fs.readSync(fd, buf, 0, buf.length, start);
       fs.closeSync(fd);
-      base.outputTail = buf.toString("utf8");
+      let text = buf.toString("utf8");
+      text = text.split(/\r?\n/).slice(-tailLines).join("\n");
+      if (text.length > tailChars) text = "…" + text.slice(-tailChars);
+      base.outputTail = text;
       base.outputBytes = size;
-      if (start > 0) base.outputTail = `...[truncated]\n${base.outputTail}`;
+      base.outputTailNote = "raw output is in outputFile; use evidence_query for targeted inspection";
     } catch {
       base.outputTail = "";
     }
@@ -324,10 +328,10 @@ function publicJob(rec, withOutput = false) {
 export function listJobs() {
   return [...jobs.values()].map((r) => publicJob(r, false));
 }
-export function getJob(id) {
+export function getJob(id, opts = {}) {
   const rec = jobs.get(id);
   if (!rec) return null;
-  return publicJob(rec, true);
+  return publicJob(rec, true, opts);
 }
 export function cancelJob(id) {
   const rec = jobs.get(id);

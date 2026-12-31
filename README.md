@@ -1,6 +1,6 @@
 # RedTeam Agent Kit
 
-Portable **OpenCode V2** configuration kit for authorized red-team and penetration testing: 36 skills, 8 specialist agents, two security MCP servers (`wsl-security-tools` + scope-gated `redteam-ops`), scope/RoE discipline scripts, and cross-OS installers.
+Portable **OpenCode V2** configuration kit for authorized red-team and penetration testing: 37 skills, 8 specialist agents, two security MCP servers (`wsl-security-tools` + scope-gated `redteam-ops`), scope/RoE discipline scripts, and cross-OS installers.
 
 Works on **Linux, macOS, WSL (Kali), and Windows** (PowerShell installer; bash-based MCP tools work in WSL/Git Bash).
 
@@ -12,7 +12,7 @@ Works on **Linux, macOS, WSL (Kali), and Windows** (PowerShell installer; bash-b
 
 ```
 redteam-agent-kit/
-├── skills/                     # 36 OpenCode skills (SKILL.md per folder)
+├── skills/                     # 37 OpenCode skills (SKILL.md per folder)
 │   ├── scope-roe/              # target allowlist, RoE, logging, scope-check script
 │   ├── engagement-notes/       # persistent findings/state/creds/attack-graph ledger
 │   ├── report-writer/          # client report: CVSS 4.0, MITRE ATT&CK, evidence index

@@ -39,10 +39,16 @@ Order:
 |---|---|
 | `ops_status` | Installed tools (category/risk/path), wordlists, jobs, engagement/scope |
 | `scope_check` | `{target, engagement?}` → allowed / reason |
-| `tool_run` | `{tool, params, dryRun?, background?, timeout?, engagement?}` |
+| `tool_run` | `{tool, params, dryRun?, background?, raw?, maxItems?, timeout?, engagement?}` — compact by default (raw stays in evidence file) |
 | `workflow_run` | `{workflow, target, options?}` → `recon` / `web-quick` / `port-scan` |
-| `job_list` / `job_status` / `job_cancel` | background job management |
+| `job_list` / `job_status` / `job_cancel` | background job management (`job_status` takes `tailLines`) |
+| `evidence_query` | Token-efficient evidence access: `stats` / `head` / `tail` / `grep` / `extract` (ports, urls, hosts, findings, emails, all) |
 | `suggest_tools` | `{target, goal}` → recommended tool/params for web/domain/network + recon/content/vuln/ports |
+
+> **Token discipline:** `tool_run` returns only the compact `parsed` summary +
+> output stats + evidence path by default. Load raw text only with `raw:true`
+> (truncated) and inspect saved files with `evidence_query`. See the
+> `output-distill` skill for the full workflow.
 
 ### Registered tools
 

@@ -28,7 +28,23 @@ leaner**:
 | `tool_run` | Run one registered tool (`tool`, `params`, `dryRun`, `background`, `timeout`, `engagement`) |
 | `workflow_run` | Run a playbook: `recon`, `web-quick`, `port-scan` |
 | `job_list` / `job_status` / `job_cancel` | Background scan management |
+| `evidence_query` | Token-efficient read of saved evidence: `stats`, `head`, `tail`, `grep` (regex + line numbers), `extract` (`ports`, `urls`, `hosts`, `findings`, `emails`, `all`) |
 | `suggest_tools` | Rule-based tool/param recommendation by target type (web/domain/network) + goal |
+
+### Token-efficient output
+
+`tool_run` is **compact by default**:
+
+- returns `parsed` (arrays/strings capped; `maxItems` override) + `outputStats`
+  (`stdoutBytes`, `stdoutLines`, …) + `evidence` path / `evidenceHint`
+- **omits** raw `stdout`/`stderr` — they are saved in the evidence file
+- pass `raw: true` to include truncated stdout/stderr when you truly need it
+- `job_status` returns only a small tail (default 20 lines / 1500 chars) plus
+  `parsed`; use `tailLines` to adjust
+- use `evidence_query` to inspect big files without loading them:
+  `{file, mode:"extract", kind:"ports"}`, `{file, mode:"grep", pattern:"CVE-|high"}`, etc.
+
+See the `output-distill` skill for the full token-saving workflow.
 
 ### Registered tools (`tool_run`)
 

@@ -70,7 +70,7 @@ Custom config dir: `./scripts/install.sh --config-dir /custom/path` or `-ConfigD
 
 ### What the installer changes
 
-- `~/.config/opencode/skills/` — all 36 skills (overwrites same-named skills only)
+- `~/.config/opencode/skills/` — all 37 skills (overwrites same-named skills only)
 - `~/.config/opencode/agents/` — 8 agents (overwrites same-named agents)
 - `~/.config/opencode/mcp-servers/wsl-security-tools/` — MCP server + deps
 - `~/.config/opencode/mcp-servers/redteam-ops/` — scope-gated orchestration MCP + deps (`ops_status`, `tool_run`, `workflow_run`, jobs)

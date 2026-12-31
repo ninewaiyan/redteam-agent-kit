@@ -33,6 +33,8 @@ import {
   cmdPreview,
 } from "./lib/runner.js";
 import { WORKFLOWS, WORKFLOW_NAMES } from "./lib/workflows.js";
+import { compactValue, countLines, textStats, tailText } from "./lib/compact.js";
+import { queryEvidence } from "./lib/evidence.js";
 
 const DEFAULT_TIMEOUTS = {
   nmap: 300,
@@ -93,6 +95,51 @@ function buildPreview(spec, params) {
   } catch {
     return `${spec.name} [invalid or redacted parameters]`;
   }
+}
+
+/**
+ * Token-efficient presentation of a tool result.
+ * - parsed output is compacted (array items / string length capped)
+ * - raw stdout/stderr are omitted by default (they stay in the evidence file)
+ * - raw:true re-includes truncated stdout/stderr when explicitly requested
+ */
+function presentResult(res, { raw = false, maxItems = 40 } = {}) {
+  if (!res || typeof res !== "object") return res;
+  const out = { ...res };
+
+  if (out.parsed && typeof out.parsed === "object") {
+    const c = compactValue(out.parsed, { maxArray: maxItems, maxString: 600 });
+    out.parsed = c.value;
+    if (c.trimmed) out.parsedTruncated = true;
+  }
+
+  if (typeof out.stdout === "string" || typeof out.stderr === "string") {
+    const so = out.stdout || "";
+    const se = out.stderr || "";
+    out.outputStats = {
+      stdoutBytes: Buffer.byteLength(so),
+      stderrBytes: Buffer.byteLength(se),
+      stdoutLines: countLines(so),
+      stderrLines: countLines(se),
+    };
+    if (raw) {
+      out.stdout = so.length > 8000 ? so.slice(0, 8000) + "\n...[truncated]" : so;
+      out.stderr = se.length > 3000 ? se.slice(0, 3000) + "\n...[truncated]" : se;
+    } else {
+      delete out.stdout;
+      delete out.stderr;
+      const hasParsed = out.parsed && Object.keys(out.parsed).length > 0;
+      if (!res.success || res.timedOut || !hasParsed) {
+        if (so) out.stdoutTail = tailText(so, 8, 700);
+        if (se) out.stderrTail = tailText(se, 6, 500);
+      }
+    }
+  }
+
+  if (out.evidence) {
+    out.evidenceHint = `Full raw output saved; inspect with evidence_query({file:"${out.evidence}", mode:"extract"}) or mode:"grep".`;
+  }
+  return out;
 }
 
 function runStep(toolName, params) {
@@ -247,17 +294,31 @@ async function executeWorkflow(name, target, opts = {}) {
     };
   }
 
-  const stepSummary = (toolName, r) => ({
-    tool: toolName,
-    success: r.success,
-    exitCode: r.exitCode,
-    timedOut: r.timedOut,
-    durationMs: r.durationMs,
-    parsed: r.parsed,
-    evidence: r.evidence,
-    error: r.error,
-    outputTail: typeof r.stdout === "string" ? r.stdout.slice(-1500) : undefined,
-  });
+  const stepSummary = (toolName, r) => {
+    let parsed = r.parsed || null;
+    let parsedTruncated = false;
+    if (parsed && typeof parsed === "object") {
+      const c = compactValue(parsed, { maxArray: 20, maxString: 400 });
+      parsed = c.value;
+      parsedTruncated = c.trimmed;
+    }
+    const s = {
+      tool: toolName,
+      success: r.success,
+      exitCode: r.exitCode,
+      timedOut: r.timedOut,
+      durationMs: r.durationMs,
+      parsed,
+      parsedTruncated: parsedTruncated || undefined,
+      evidence: r.evidence,
+      error: r.error,
+    };
+    if (!r.success || r.timedOut) {
+      if (typeof r.stdout === "string" && r.stdout) s.stdoutTail = tailText(r.stdout, 8, 600);
+      if (typeof r.stderr === "string" && r.stderr) s.stderrTail = tailText(r.stderr, 6, 500);
+    }
+    return s;
+  };
 
   let stepIndex = 0;
   const ctx = {
@@ -430,6 +491,8 @@ const TOOLS = [
         params: { type: "object", description: "Tool-specific parameters (see tool schema via ops_status / README)" },
         dryRun: { type: "boolean", default: false, description: "Return planned argv + scope result without executing" },
         background: { type: "boolean", default: false, description: "Run as background job; returns jobId" },
+        raw: { type: "boolean", default: false, description: "Include truncated raw stdout/stderr (default false: parsed summary only; raw stays in evidence file)" },
+        maxItems: { type: "number", description: "Max items kept per parsed array (default 40)" },
         timeout: { type: "number", description: "Optional timeout override in seconds" },
         engagement: { type: "string", description: "Engagement slug or directory (optional)" },
       },
@@ -457,10 +520,13 @@ const TOOLS = [
   },
   {
     name: "job_status",
-    description: "Get a background job's status, output tail, parsed summary and evidence file.",
+    description: "Get a background job's status, compact parsed summary, small output tail and evidence file.",
     inputSchema: {
       type: "object",
-      properties: { jobId: { type: "string" } },
+      properties: {
+        jobId: { type: "string" },
+        tailLines: { type: "number", description: "Output tail lines to include (default 20, max 200)" },
+      },
       required: ["jobId"],
     },
   },
@@ -471,6 +537,25 @@ const TOOLS = [
       type: "object",
       properties: { jobId: { type: "string" } },
       required: ["jobId"],
+    },
+  },
+  {
+    name: "evidence_query",
+    description:
+      "Token-efficient access to saved evidence files (instead of loading raw output): mode stats | head | tail | grep | extract. extract kinds: ports, urls, hosts, findings, emails, all.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: { type: "string", description: "Evidence path, workspace-relative path, or filename under <engagement>/evidence/ops" },
+        mode: { type: "string", enum: ["stats", "head", "tail", "grep", "extract"], default: "stats" },
+        pattern: { type: "string", description: "Regex for mode=grep" },
+        kind: { type: "string", enum: ["all", "ports", "urls", "hosts", "findings", "emails"], default: "all", description: "For mode=extract" },
+        max: { type: "number", description: "Max items/lines to return (default 50, max 500)" },
+        context: { type: "number", description: "Context lines around grep matches (0-5)" },
+        caseSensitive: { type: "boolean", default: false },
+        engagement: { type: "string", description: "Engagement slug or directory (optional)" },
+      },
+      required: ["file"],
     },
   },
   {
@@ -515,15 +600,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const scope = checkScope(a.target, engagementDir);
         return ok({ ...scope, engagement: engagementDir });
       }
-      case "tool_run":
-        return ok(
-          await executeTool(a.tool, a.params || {}, {
-            dryRun: Boolean(a.dryRun),
-            background: Boolean(a.background),
-            timeout: a.timeout,
-            engagement: a.engagement,
-          })
-        );
+      case "tool_run": {
+        const res = await executeTool(a.tool, a.params || {}, {
+          dryRun: Boolean(a.dryRun),
+          background: Boolean(a.background),
+          timeout: a.timeout,
+          engagement: a.engagement,
+        });
+        return ok(presentResult(res, { raw: Boolean(a.raw), maxItems: a.maxItems }));
+      }
       case "workflow_run": {
         const res = await executeWorkflow(a.workflow, a.target, {
           options: a.options || {},
@@ -534,8 +619,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case "job_list":
         return ok({ jobs: listJobs() });
       case "job_status": {
-        const j = getJob(a.jobId);
-        return j ? ok(j) : fail({ success: false, error: `unknown job: ${a.jobId}` });
+        const j = getJob(a.jobId, { tailLines: a.tailLines });
+        if (!j) return fail({ success: false, error: `unknown job: ${a.jobId}` });
+        if (j.parsed && typeof j.parsed === "object") {
+          const c = compactValue(j.parsed, { maxArray: 40, maxString: 600 });
+          j.parsed = c.value;
+          if (c.trimmed) j.parsedTruncated = true;
+        }
+        return ok(j);
+      }
+      case "evidence_query": {
+        const engagementDir = resolveEngagement(a.engagement);
+        const r = queryEvidence({
+          file: a.file,
+          mode: a.mode || "stats",
+          pattern: a.pattern,
+          kind: a.kind || "all",
+          max: a.max,
+          context: a.context,
+          caseSensitive: Boolean(a.caseSensitive),
+          engagementDir,
+        });
+        return r.success ? ok(r) : fail(r);
       }
       case "job_cancel": {
         const r = cancelJob(a.jobId);
