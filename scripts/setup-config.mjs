@@ -133,6 +133,21 @@ for (const [name, cfg] of Object.entries(kitServers)) {
   merged.mcp.servers[name] = cfg;
 }
 
+// The git MCP server refuses to start unless the workspace is a git repo.
+function isInsideGitRepo(dir) {
+  let cur = path.resolve(dir);
+  for (;;) {
+    if (fs.existsSync(path.join(cur, ".git"))) return true;
+    const parent = path.dirname(cur);
+    if (parent === cur) return false;
+    cur = parent;
+  }
+}
+if (!isInsideGitRepo(workspace) && merged.mcp.servers.git) {
+  merged.mcp.servers.git.disabled = true;
+  console.log(`[note] Workspace is not a git repository — git MCP server set to disabled:true (repo: ${toPosix(workspace)}).`);
+}
+
 const header = "// OpenCode config — RedTeam Agent Kit MCP servers merged by scripts/setup-config.mjs\n";
 fs.writeFileSync(configPath, header + JSON.stringify(merged, null, 2) + "\n", "utf8");
 
