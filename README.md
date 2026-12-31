@@ -141,6 +141,7 @@ See [`docs/ADDING-SKILLS.md`](docs/ADDING-SKILLS.md) for skills with scripts, ne
 
 - Disabled-by-default MCP servers (need secrets): `github` (`GITHUB_TOKEN`), `shodan` (`SHODAN_API_KEY`), `supabase` (`SUPABASE_ACCESS_TOKEN`), `cloudflare` (`CLOUDFLARE_API_TOKEN`), `burp` (Burp MCP URL/key), `obsidian`. Edit `opencode.jsonc` and set `"disabled": false` after exporting the env var.
 - Config edits apply live in OpenCode (`/reload` forces a reload).
+- If the workspace is not a git repository, the installer sets the `git` MCP server to `disabled: true` automatically (it refuses to start otherwise). Point `git` at a repo path and enable it when needed.
 - On native Windows, the bash-based `wsl-security-tools` MCP server needs WSL or Git Bash (`bash` on PATH); otherwise leave it disabled — skills still work through direct shell.
 - Keep engagement evidence/secrets out of this repo; manage them in your engagement workspace and an encrypted vault.
 
