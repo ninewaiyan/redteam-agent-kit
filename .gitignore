@@ -1,0 +1,22 @@
+# Dependencies / runtime
+node_modules/
+package-lock.json
+
+# Local engagement data & evidence (never commit client data/secrets)
+engagements/
+evidence/
+*.bak
+*.bak.*
+opencode.jsonc.bak.*
+
+# Tools / wordlists / local environments
+tools/
+venv/
+.venv/
+*.log
+.env
+.env.*
+
+# OS noise
+.DS_Store
+Thumbs.db
